@@ -8,6 +8,7 @@ import { NotFoundPage } from '@/pages/NotFound';
 import { UpNextPage } from '@/pages/UpNext';
 import { startSessionSync } from '@/stores/session';
 
+import { whenIdle } from './idle';
 import { Shell } from './Shell';
 
 const queryClient = new QueryClient({
@@ -25,8 +26,18 @@ startSessionSync((event) => {
   }
 });
 
-// Up next loads with the app; the other pages load the first time you open them (the router keeps
-// the current page on screen until the next one is ready, so there's no spinner).
+// Up next loads with the app; the other pages load in the background (the router keeps the current
+// page on screen until the next one is ready, so there's no spinner).
+const pages = {
+  season: () => import('@/pages/Season'),
+  event: () => import('@/pages/Event'),
+  alarms: () => import('@/pages/Alarms'),
+  settings: () => import('@/pages/Settings'),
+};
+
+// Once Up next has settled, fetch the other pages in the background so opening one is instant.
+whenIdle(() => Object.values(pages).forEach((load) => void load()), 4000);
+
 const router = createBrowserRouter([
   {
     path: '/',
@@ -34,10 +45,10 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       { index: true, element: <UpNextPage /> },
-      { path: 'season', lazy: async () => ({ Component: (await import('@/pages/Season')).SeasonPage }) },
-      { path: 'event/:id', lazy: async () => ({ Component: (await import('@/pages/Event')).EventPage }) },
-      { path: 'alarms', lazy: async () => ({ Component: (await import('@/pages/Alarms')).AlarmsPage }) },
-      { path: 'settings', lazy: async () => ({ Component: (await import('@/pages/Settings')).SettingsPage }) },
+      { path: 'season', lazy: async () => ({ Component: (await pages.season()).SeasonPage }) },
+      { path: 'event/:id', lazy: async () => ({ Component: (await pages.event()).EventPage }) },
+      { path: 'alarms', lazy: async () => ({ Component: (await pages.alarms()).AlarmsPage }) },
+      { path: 'settings', lazy: async () => ({ Component: (await pages.settings()).SettingsPage }) },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

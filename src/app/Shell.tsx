@@ -2,12 +2,6 @@ import { motion } from 'motion/react';
 import { useCallback } from 'react';
 import { Outlet, useLocation } from 'react-router';
 
-import { CommandPalette } from '@/components/dialogs/CommandPalette';
-import { PhoneDialog } from '@/components/dialogs/PhoneDialog';
-import { PremiumDialog } from '@/components/dialogs/PremiumDialog';
-import { SetAlarmDialog } from '@/components/dialogs/SetAlarmDialog';
-import { ShortcutsDialog } from '@/components/dialogs/ShortcutsDialog';
-import { SignInDialog } from '@/components/dialogs/SignInDialog';
 import { Footer } from '@/components/shell/Footer';
 import { TopBar } from '@/components/shell/TopBar';
 import { Toaster } from '@/components/ui/Toast';
@@ -16,6 +10,7 @@ import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { openSetAlarm } from '@/stores/ui';
 
 import { useDesktopChime } from './chime';
+import { Dialogs } from './Dialogs';
 import { useShortcuts } from './shortcuts';
 import { SmoothScroll } from './SmoothScroll';
 import { useApplyTheme } from './theme';
@@ -51,12 +46,7 @@ export function Shell() {
       </motion.main>
       <Footer onSetNext={next ? setNext : undefined} />
       <Toaster />
-      <SignInDialog />
-      <SetAlarmDialog />
-      <PhoneDialog />
-      <PremiumDialog />
-      <CommandPalette />
-      <ShortcutsDialog />
+      <Dialogs />
     </SmoothScroll>
   );
 }
