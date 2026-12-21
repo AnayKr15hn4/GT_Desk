@@ -11,6 +11,7 @@ import type { Footprint } from '@/data/external';
 import { prefersReducedMotion } from '@/hooks/use-reduced-motion';
 import { bboxRing, bounds as boundsOf, circleRing, distanceKm, grow, type LngLat } from '@/lib/geo';
 import { ARENA_HEIGHT_M, withArenaHeight, type BuildingPart } from '@/lib/venue-parts';
+import { usePreferences, type MapIntensity } from '@/stores/preferences';
 
 import { buildStyle, type MapTheme, type StyleInput } from './style';
 import { useVenueBuilding } from './useVenueBuilding';
@@ -61,8 +62,14 @@ interface VenueMapProps {
 }
 
 const DEG_PER_SEC = 2.4;
-/** The orbit and the lap move the camera at most this often; faster screens skip frames, not motion. */
-const STEP_MS = 1000 / 60;
+/**
+ * The orbit and the lap move the camera at most this often; faster screens skip frames, not
+ * motion. Every step redraws the whole map, so Low (where only the car moves) takes half as many.
+ */
+const STEP_MS: Record<MapIntensity, number> = { full: 1000 / 60, low: 1000 / 30, still: Infinity };
+
+/** Full draws at the screen's sharpness (up to 2x); Low and Extra low draw a quarter of the pixels on a 2x screen. */
+const pixelRatioFor = (intensity: MapIntensity) => (intensity === 'full' ? Math.min(window.devicePixelRatio || 1, 2) : 1);
 const RESUME_AFTER_MS = 4500;
 const LAP_MS = 42_000;
 
@@ -115,6 +122,13 @@ export function VenueMap({
   onArrive,
   onFailure,
 }: VenueMapProps) {
+  const intensity = usePreferences((s) => s.mapIntensity);
+  const intensityRef = useRef(intensity);
+  // When the lap began, kept across restarts of the frame loop so the car doesn't jump back.
+  const lapStartRef = useRef(0);
+  intensityRef.current = intensity;
+  // Extra low: the camera only moves when you move it.
+  const still = intensity === 'still';
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -178,13 +192,18 @@ export function VenueMap({
           pitch: 0,
           interactive,
           attributionControl: { compact: true },
-          canvasContextAttributes: { antialias: true, powerPreference: 'high-performance' },
+          // Only Full asks for the fast graphics chip and smoothed edges; on a laptop the others
+          // stay on the battery-friendly one. (Set when the map is made, so a change shows on the next map.)
+          canvasContextAttributes: {
+            antialias: intensityRef.current === 'full',
+            powerPreference: intensityRef.current === 'full' ? 'high-performance' : 'default',
+          },
           maxPitch: 78,
-          pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+          pixelRatio: pixelRatioFor(intensityRef.current),
           cooperativeGestures: interactive,
           dragRotate: interactive,
           pitchWithRotate: interactive,
-          fadeDuration: 180,
+          fadeDuration: intensityRef.current === 'full' ? 180 : 0,
         });
         mapRef.current = map;
         if (import.meta.env.DEV) (window as unknown as { __gtMap?: MapLibreMap }).__gtMap = map;
@@ -232,6 +251,14 @@ export function VenueMap({
     return () => observer.disconnect();
   }, []);
 
+  // Sharpness follows the setting at once, without making the map again.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const ratio = pixelRatioFor(intensity);
+    if (map.getPixelRatio() !== ratio) map.setPixelRatio(ratio);
+  }, [ready, intensity]);
+
   // Restyle in place when the theme or the venue's data changes.
   useEffect(() => {
     const map = mapRef.current;
@@ -243,7 +270,7 @@ export function VenueMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || !focus) return;
-    const reduced = prefersReducedMotion();
+    const reduced = prefersReducedMotion() || intensityRef.current === 'still';
     const pad = { top: padding?.top ?? 0, bottom: padding?.bottom ?? 0, left: padding?.left ?? 0, right: padding?.right ?? 0 } satisfies PaddingOptions;
 
     let target: { center: LngLat; zoom: number };
@@ -288,19 +315,24 @@ export function VenueMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, focus?.center[0], focus?.center[1], focus?.fit, focus?.zoom, JSON.stringify(padding), pitch, intro]);
 
-  // Orbit and lap on one frame loop.
+  // Orbit and lap on one frame loop, which only runs while there's something to move.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || prefersReducedMotion()) return;
+    if (!map || !ready || still || prefersReducedMotion()) return;
     const lapper = lap && track && track.length > 2 ? makeLapper(track) : null;
+    // Only Full turns the camera by itself (the orbit, the season globe's spin); Low keeps the lap.
+    const turns = intensity === 'full' && (orbit || spin);
+    if (!lapper && !turns) return;
+    const step = STEP_MS[intensity];
     let frame = 0;
     let last = performance.now();
     let lastCar = 0;
-    const started = performance.now();
+    lapStartRef.current ||= performance.now();
+    const started = lapStartRef.current;
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       // On a 120 Hz screen, every other frame: the map then redraws at 60 fps, half the work.
-      if (now - last < STEP_MS - 1) return;
+      if (now - last < step - 1) return;
       if (!onScreenRef.current) {
         last = now;
         return;
@@ -308,7 +340,7 @@ export function VenueMap({
       const dt = Math.min(64, now - last) / 1000;
       last = now;
       const idle = !userHoldingRef.current && now - lastUserMoveRef.current > RESUME_AFTER_MS;
-      if (arrivedRef.current && idle && !map.isMoving()) {
+      if (turns && arrivedRef.current && idle && !map.isMoving()) {
         if (spinRef.current) {
           const c = map.getCenter();
           map.setCenter([c.lng + 3.2 * dt, c.lat]);
@@ -317,7 +349,7 @@ export function VenueMap({
         }
       }
       // The car waits for the camera to land: during the flight it would only add work.
-      if (lapper && arrivedRef.current && now - lastCar > 33) {
+      if (lapper && arrivedRef.current && now - lastCar > Math.max(33, step)) {
         lastCar = now;
         const source = map.getSource('car') as GeoJSONSource | undefined;
         source?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: lapper((now - started) / LAP_MS) } });
@@ -325,7 +357,7 @@ export function VenueMap({
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [ready, lap, track]);
+  }, [ready, lap, track, still, intensity, orbit, spin]);
 
   return (
     // Callers position it (usually `absolute inset-0`); it only clips.

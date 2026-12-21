@@ -98,7 +98,7 @@ second shape. Midnight has line work too, but only in the hero, in its own colou
   dots fainter still, so they sit back from the ink.
 - **Motion:** each stroke starts as the growing tip reaches it (Anime.js drawables on one
   timeline). The vines and dividers go round for ever; each hero piece plays once and hands over
-  to the next. Off screen it waits. With reduced motion it's simply drawn.
+  to the next. Off screen it waits. With reduced motion it's simply drawn, and on Extra low map intensity it's left out.
 
 ## Motion
 
@@ -107,7 +107,10 @@ second shape. Midnight has line work too, but only in the hero, in its own colou
   ground.
 - **Ambient, slow, stoppable.** The map orbits the venue at 2.4° a second, and a car laps the
   circuit; the orbit stops the moment you touch the map and resumes a few seconds later. Settings
-  can turn the orbit off.
+  can turn the orbit off, and **Map intensity** sets how hard the maps work: Full (sharp, 60 fps
+  motion), Low (1x sharpness, no orbit or globe spin, the car laps at 30 fps, no fast graphics
+  chip), Extra low (the camera never moves on its own: no fly-in, orbit, spin or lap, and no Delft
+  line work anywhere; dragging still works).
 - **Motion that answers you.** The nav mark and pill selections slide (Motion); the countdown
   rolls only the digits that change; dialogs rise in; the week's sessions fill in once when you
   first scroll to them (Anime.js); the circuit draws itself in gold (Anime.js SVG); setting an

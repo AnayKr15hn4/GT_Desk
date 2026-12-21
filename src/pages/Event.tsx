@@ -71,6 +71,8 @@ function EventView({ event }: { event: SportEvent }) {
   usePageTitle(displayName(event).title);
   const theme = useResolvedTheme();
   const orbitPref = usePreferences((s) => s.orbit);
+  // Only Full orbits, so the orbit button shows only there.
+  const canOrbit = usePreferences((s) => s.mapIntensity === 'full');
   const [orbit, setOrbit] = useState(orbitPref);
   const [nonce, setNonce] = useState(0);
   const view = useVenueView(event);
@@ -169,7 +171,9 @@ function EventView({ event }: { event: SportEvent }) {
 
           <div className="pointer-events-auto flex items-center gap-2">
             <div className="glass-still flex items-center gap-1 rounded-full p-1 !shadow-none">
-              <IconButton icon={orbit ? 'pause' : 'play'} label={orbit ? 'Stop orbiting' : 'Orbit the venue'} onClick={() => setOrbit((o) => !o)} size={36} />
+              {canOrbit ? (
+                <IconButton icon={orbit ? 'pause' : 'play'} label={orbit ? 'Stop orbiting' : 'Orbit the venue'} onClick={() => setOrbit((o) => !o)} size={36} />
+              ) : null}
               <IconButton icon="rotate" label="Recenter the map" onClick={() => setNonce((n) => n + 1)} size={36} />
             </div>
             <span className="text-[12.5px] text-ink-3">Drag to turn the map. Hold {modKey} and scroll to zoom.</span>

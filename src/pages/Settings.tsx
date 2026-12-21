@@ -18,9 +18,15 @@ import { leadTimeOptions } from '@/lib/alarms';
 import { sessionKindsBySport, sessionLabels, sportMeta, sports, toggleKind, orderKinds } from '@/lib/sessions';
 import { DEFAULT_NIGHT, deviceTimeZone, formatMinuteOfDay, formatUtcOffset, zoneCity, zoneOffsetMinutes } from '@/lib/time';
 import { maskPhone } from '@/lib/text';
-import { useClock, usePreferences, type ClockMode, type ThemeMode } from '@/stores/preferences';
+import { useClock, usePreferences, type ClockMode, type MapIntensity, type ThemeMode } from '@/stores/preferences';
 import { signOut, useSession } from '@/stores/session';
 import { openSignIn, useUi } from '@/stores/ui';
+
+const INTENSITY_NOTES: Record<MapIntensity, string> = {
+  full: 'Sharp maps and smooth motion, from the fly-in to the orbit.',
+  low: "Less sharp, and the maps don't orbit, so your battery and fan get a rest.",
+  still: "The maps don't move on their own and the line drawings are off. You can still drag the maps.",
+};
 
 const NIGHT_PRESETS = [
   { label: 'Early riser', night: { startMin: 21 * 60 + 30, endMin: 5 * 60 } },
@@ -243,13 +249,35 @@ export function SettingsPage() {
           />
         </Row>
         <Row>
+          <Icon name="globe" size={20} className="text-ink-2" />
+          <div className="flex min-w-[200px] flex-1 flex-col">
+            <span className="text-[15.5px] font-[560]">Map intensity</span>
+            <span className="text-[13px] text-ink-3">{INTENSITY_NOTES[prefs.mapIntensity]}</span>
+          </div>
+          <Segmented<MapIntensity>
+            label="Map intensity"
+            value={prefs.mapIntensity}
+            onChange={prefs.setMapIntensity}
+            size="sm"
+            options={[
+              { value: 'full', label: 'Full' },
+              { value: 'low', label: 'Low' },
+              { value: 'still', label: 'Extra low' },
+            ]}
+          />
+        </Row>
+        <Row>
           <Icon name="rotate" size={20} className="text-ink-2" />
           <div className="flex flex-1 flex-col">
             <span className="text-[15.5px] font-[560]">Orbit the venue maps</span>
-            <span className="text-[13px] text-ink-3">The maps turn slowly around the venue. Your computer's reduced motion setting always stops it.</span>
+            <span className="text-[13px] text-ink-3">
+              {prefs.mapIntensity !== 'full'
+                ? `${prefs.mapIntensity === 'low' ? 'Low' : 'Extra low'} keeps the maps from orbiting. Choose Full to orbit.`
+                : "The maps turn slowly around the venue. Your computer's reduced motion setting always stops it."}
+            </span>
           </div>
-          <TogglePill pressed={prefs.orbit} onClick={() => prefs.setOrbit(!prefs.orbit)}>
-            {prefs.orbit ? 'On' : 'Off'}
+          <TogglePill pressed={prefs.orbit && prefs.mapIntensity === 'full'} disabled={prefs.mapIntensity !== 'full'} onClick={() => prefs.setOrbit(!prefs.orbit)}>
+            {prefs.orbit && prefs.mapIntensity === 'full' ? 'On' : 'Off'}
           </TogglePill>
         </Row>
         <Row onClick={() => useUi.getState().open({ kind: 'shortcuts' })}>

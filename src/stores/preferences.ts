@@ -9,6 +9,12 @@ import { deviceTemperatureUnit, type TemperatureUnit } from '@/lib/weather';
 /** 'event': Midnight when the next session starts inside your night, Porcelain otherwise. */
 export type ThemeMode = 'system' | 'event' | 'midnight' | 'porcelain';
 export type ClockMode = 'auto' | '12h' | '24h';
+/**
+ * How hard the 3D maps work. 'full': sharp, smooth, every animation. 'low': drawn at normal
+ * sharpness and half the frame rate, easier on a laptop's battery and fan. 'still': the camera
+ * never moves by itself (no fly-in, orbit, spin or lapping car); you can still drag the map.
+ */
+export type MapIntensity = 'full' | 'low' | 'still';
 
 /** Your choices, kept in this browser. Account state lives on the server. */
 export interface PreferencesState {
@@ -23,6 +29,7 @@ export interface PreferencesState {
   defaultLead: number;
   /** Slowly orbit the venue maps. Off for people who'd rather the map stay still. */
   orbit: boolean;
+  mapIntensity: MapIntensity;
   /** While GameTime is open, also chime and show a notification on this computer when an alarm rings. */
   chime: boolean;
   setTheme(theme: ThemeMode): void;
@@ -34,6 +41,7 @@ export interface PreferencesState {
   setNight(night: NightWindow): void;
   setDefaultLead(minutes: number): void;
   setOrbit(orbit: boolean): void;
+  setMapIntensity(intensity: MapIntensity): void;
   setChime(chime: boolean): void;
 }
 
@@ -49,6 +57,7 @@ export const usePreferences = create<PreferencesState>()(
       night: DEFAULT_NIGHT,
       defaultLead: 10,
       orbit: true,
+      mapIntensity: 'full',
       chime: false,
       setTheme: (theme) => set({ theme }),
       setTimeZone: (timeZone) => set({ timeZone }),
@@ -65,6 +74,7 @@ export const usePreferences = create<PreferencesState>()(
       setNight: (night) => set({ night }),
       setDefaultLead: (defaultLead) => set({ defaultLead }),
       setOrbit: (orbit) => set({ orbit }),
+      setMapIntensity: (mapIntensity) => set({ mapIntensity }),
       setChime: (chime) => set({ chime }),
     }),
     {

@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProper
 
 import { useResolvedTheme } from '@/app/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { usePreferences } from '@/stores/preferences';
 import type { Sport } from '@/lib/types';
 
 import { divider, flourish, heroPeony, heroRose, type Stroke } from './motifs';
@@ -59,14 +60,18 @@ interface LineWorkProps {
   className?: string;
 }
 
+/** Extra low map intensity leaves the line art out altogether, so nothing paints itself. */
+const useLineArtOff = () => usePreferences((s) => s.mapIntensity === 'still');
+
 function LineWork({ faces, viewBox, holdMs, waitMs, weight, onDone, armed, night = false, className }: LineWorkProps) {
+  const off = useLineArtOff();
   const theme = useResolvedTheme();
   const reduced = useReducedMotion();
   const ref = useRef<SVGSVGElement>(null);
   const shown = theme === (night ? 'midnight' : 'porcelain');
   const live = shown && !reduced;
   usePaintedLines(ref, live, { holdMs, waitMs, loop: !onDone, onDone, armed });
-  if (!shown) return null;
+  if (!shown || off) return null;
   return (
     <svg
       key={String(live)}
@@ -212,7 +217,12 @@ const HOLD_MS = 18_000;
  * right side, so its edge never shows. The first piece is set up at once but starts only when
  * `ready` (the camera has landed), `waitMs` after that.
  */
-export function DelftHeroArt({ sport, ready = true, waitMs = 0 }: { sport: Sport; ready?: boolean; waitMs?: number }) {
+export function DelftHeroArt(props: { sport: Sport; ready?: boolean; waitMs?: number }) {
+  // Checked before the art mounts, so on Extra low its traced drawings are never even downloaded.
+  return useLineArtOff() ? null : <HeroArt {...props} />;
+}
+
+function HeroArt({ sport, ready = true, waitMs = 0 }: { sport: Sport; ready?: boolean; waitMs?: number }) {
   const theme = useResolvedTheme();
   const night = theme === 'midnight';
   const entry = (night ? NIGHT_SCENES : SCENES)[sport];
