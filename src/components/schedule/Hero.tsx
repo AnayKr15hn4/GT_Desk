@@ -5,6 +5,7 @@ import { SplitText } from 'gsap/SplitText';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
+import { useLaunched } from '@/app/launch';
 import { useResolvedTheme } from '@/app/theme';
 import Magnet from '@/components/bits/Magnet';
 import SpotlightCard from '@/components/bits/SpotlightCard';
@@ -37,6 +38,8 @@ export function Hero({ item, seasonPoints, loading }: { item?: ScheduleItem; sea
   const view = useVenueView(item?.event);
   const [frameRef, frame] = useElementSize<HTMLDivElement>();
   const scope = useRef<HTMLElement>(null);
+  // The page opens as the loader leaves, not underneath it.
+  const launched = useLaunched();
   // The flight from space plays once per visit, not every time you come back to this page.
   const [intro] = useState(() => !introPlayed);
   // The line work starts as the camera lands: after the zoom in from the globe on a first visit,
@@ -44,15 +47,17 @@ export function Hero({ item, seasonPoints, loading }: { item?: ScheduleItem; sea
   const [landed, setLanded] = useState(false);
   const land = useCallback(() => setLanded(true), []);
   useEffect(() => {
+    if (!launched) return;
     const fallback = window.setTimeout(land, 12_000);
     return () => window.clearTimeout(fallback);
-  }, [land]);
+  }, [launched, land]);
   useEffect(() => {
     introPlayed = true;
   }, []);
 
   useGSAP(
     () => {
+      if (!launched) return;
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         const title = scope.current?.querySelector<HTMLElement>('[data-hero-title]');
@@ -80,7 +85,7 @@ export function Hero({ item, seasonPoints, loading }: { item?: ScheduleItem; sea
       });
       return () => mm.revert();
     },
-    { scope, dependencies: [item?.event.id, item?.session.id] },
+    { scope, dependencies: [launched, item?.event.id, item?.session.id] },
   );
 
   // Wide windows: the venue sits right of the copy. Narrow ones stack the copy over the dial card,

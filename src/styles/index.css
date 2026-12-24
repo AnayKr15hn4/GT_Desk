@@ -289,8 +289,19 @@
   }
 }
 
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 .live-dot {
   animation: breathe 2.4s var(--ease-in-out-quart) infinite;
+}
+
+/* For a loader that should only show if the wait turns out to be a long one. */
+.appear-late {
+  animation: appear 0.4s 0.9s both;
 }
 
 .skeleton {

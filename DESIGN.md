@@ -100,11 +100,27 @@ second shape. Midnight has line work too, but only in the hero, in its own colou
   timeline). The vines and dividers go round for ever; each hero piece plays once and hands over
   to the next. Off screen it waits. With reduced motion it's simply drawn, and on Extra low map intensity it's left out.
 
+## The loader
+
+The phone app's mark, drawn by the same file (`src/components/brand/mark-motion.ts`): a basketball, a
+soccer ball, the octagon and an F1 tire turn into each other, and then into the logo, half clock and
+half tire. Every line is one width with square ends, and it moves at one steady speed: no stops, no
+bounce. No lettering, and no brand logos.
+
+- **Over the page as it starts:** in ink on the theme's canvas, with gold only for the marker at
+  twelve and the wheel's nut. It goes round at least once, so every start shows all four sports, and
+  three rounds at most once the app is on the page. The last tire becomes the logo with the name
+  under it, and it fades as the page's own opening begins. A click or any key skips it.
+- **Inside a page:** it stands in a skeleton where a picture is on its way (the photo panels, each
+  fighter's portrait, a map on a slow connection), while words keep their skeleton bars. It's smaller,
+  grey and without the gold. In a row, each one is a sport ahead of the one before.
+- **Reduced motion:** the still logo until the app is ready, and a still sport inside a page.
+
 ## Motion
 
-- **One orchestrated moment.** On first open the camera starts in space and comes down to the next
-  venue while the headline rises line by line (GSAP SplitText) and the buildings grow out of the
-  ground.
+- **One orchestrated moment.** On first open, as the loader leaves, the camera starts in space and
+  comes down to the next venue while the headline rises line by line (GSAP SplitText) and the
+  buildings grow out of the ground.
 - **Ambient, slow, stoppable.** The map orbits the venue at 2.4° a second, and a car laps the
   circuit; the orbit stops the moment you touch the map and resumes a few seconds later. Settings
   can turn the orbit off, and **Map intensity** sets how hard the maps work: Full (sharp, 60 fps

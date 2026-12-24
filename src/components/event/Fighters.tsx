@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 
+import { SportLoader } from '@/components/brand/SportLoader';
 import { PhotoCredit } from '@/components/event/Gallery';
 import { Icon } from '@/components/ui/Icon';
 import { ExternalLink, LoadError, SectionTitle, Skeleton, Tag } from '@/components/ui/misc';
@@ -8,6 +9,8 @@ import { useFighterProfiles } from '@/data/queries';
 import type { Bout, Fighter, SportEvent } from '@/lib/types';
 
 const WIKI_LICENSE = 'https://creativecommons.org/licenses/by-sa/4.0/';
+/** The card's columns: a photo at each side, and between them (underneath, on a narrow window) the numbers. */
+const FACE_OFF = 'grid grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)]';
 
 /** One side of the main event: the fighter, and their Wikipedia background when there is one. */
 interface Corner {
@@ -31,7 +34,14 @@ export function FighterBackgrounds({ event }: { event: SportEvent }) {
     <section className="flex flex-col gap-10">
       <SectionTitle title="The fighters" detail="Where they come from and how they got here." />
       {isPending ? (
-        <Skeleton className="h-[480px] w-full rounded-[32px]" />
+        <div className="relative">
+          <Skeleton className="h-[480px] w-full rounded-[32px]" />
+          {/* One loader where each fighter's photo will be. */}
+          <div className={clsx('absolute inset-0 place-items-center', FACE_OFF)}>
+            <SportLoader />
+            <SportLoader ahead={1} className="md:col-start-3" />
+          </div>
+        </div>
       ) : isError ? (
         <LoadError onRetry={() => void refetch()}>The fighters' backgrounds didn't load.</LoadError>
       ) : (
@@ -57,7 +67,7 @@ function FaceOff({ bout, corners }: { bout: Bout; corners: [Corner, Corner] }) {
   return (
     <article
       aria-label={`${a.fighter.name} against ${b.fighter.name}`}
-      className="grid grid-cols-2 overflow-hidden rounded-[32px] bg-surface shadow-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)]"
+      className={clsx('overflow-hidden rounded-[32px] bg-surface shadow-1', FACE_OFF)}
     >
       <Portrait corner={a} side="left" />
       <div className="col-span-2 row-start-2 flex flex-col justify-center gap-9 px-6 pt-8 pb-10 md:col-span-1 md:row-start-auto md:px-2 md:py-12">

@@ -1,10 +1,13 @@
 import { Link, useRouteError } from 'react-router';
 
+import { useLoaderWait } from '@/app/launch';
 import { DelftFlourish } from '@/components/delft/Delft';
 
 /** Shown instead of a blank window if a page fails to draw. */
 export function ErrorPage() {
   const error = useRouteError();
+  // If the app failed as it started, the loader is still up, and this is what it was waiting for.
+  useLoaderWait(false);
   if (import.meta.env.DEV) console.error(error);
   return (
     <div className="relative mx-auto flex min-h-[100svh] max-w-[1280px] flex-col items-start justify-center gap-6 px-8">

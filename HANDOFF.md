@@ -1,6 +1,6 @@
 # GameTime desktop: handoff
 
-Everything about the GameTime desktop app, built 18 to 24 November 2026, so a new chat can carry on.
+Everything about the GameTime desktop app, so a new chat can carry on. The first version was built 18 to 24 November 2026.
 
 - `CLAUDE.md` has the rules for working here.
 - This file has what was built, where it stands and what's next.
@@ -20,20 +20,16 @@ Everything about the GameTime desktop app, built 18 to 24 November 2026, so a ne
 |---|---|
 | Code | `C:\projects\Programming\gametime-desktop` (git, branch `main`) |
 | GitHub | `github.com/AnayKr15hn4/GT_Desk`, branch `main` |
-| Team copy | Team repo `AmoghRB/gametime`, folder `apps/desktop`, branch `desktop/app`. The local clone is `C:\projects\Programming\gametime-team-desktop`. Pull request #7 merged the first version of `desktop/app` into the team's `main` on 19 Nov. The `desktop/app` commits since then (7 of them, 19 to 25 Nov, checked 27 Nov) still need a new pull request. Open one at `github.com/AmoghRB/gametime/pull/new/desktop/app` when the user wants. |
+| Team copy | Team repo `AmoghRB/gametime`, folder `apps/desktop`, branch `desktop/app`. The local clone is `C:\projects\Programming\gametime-team-desktop`. Pull request #7 merged the first version of `desktop/app` into the team's `main` on 19 Nov. The `desktop/app` commits since then (11 of them, 19 Nov to 23 Dec, checked 23 Dec) still need a new pull request. Open one at `github.com/AmoghRB/gametime/pull/new/desktop/app` when the user wants. |
 | Live site | `https://gt-desk.vercel.app`. Vercel deploys it from GT_Desk on every push. The two Supabase values are set in Vercel as environment variables. |
 | Secrets | `.env.local` holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable key). Git ignores it. Never commit it or copy its values into docs. |
 | Dev server configs | `.claude/launch.json`: `gametime-desktop` (dev, port 5180) and `gametime-desktop-preview` (the production build, port 5181; run `npm run build` first) |
 
-## Where it stands (27 November 2026)
+## Where it stands (23 December 2026)
 
-- **Last commit:** `c4981e5` "Event history, fighters, photo panels and a footer" (25 Nov). GT_Desk `main` and the team's `desktop/app` both have it, and the live site deploys from it.
-  - It added the event background (history, fighters, photo panels), the footer, `CLAUDE.md`, this file and `.claude/launch.json`.
-- **After it, a tidy-up (27 Nov):** no change to what the app does or how it looks.
-  - Removed unused code: helpers, a hook, a component, five icons, a button style, some CSS and the `jsdom` dev dependency.
-  - Fixed comments that no longer matched the code, and brought `DESIGN.md`, `README.md` and this file up to date.
-  - If `git status` still shows it, it isn't shipped yet: `bash scripts/ship.sh "Tidy code and docs"`. Only do this when the user says so.
-- **Checks:** typecheck, lint, all 81 tests (7 files) and the build pass.
+- **Newest change:** the loader (23 Dec, see "Latest work"). It's on GT_Desk `main`, the team's `desktop/app` and the live site.
+- **Before it (21 Dec):** a faster start (`e2eec3f`) and the Map intensity setting (`cbcaf19`).
+- **Checks:** typecheck, lint, all 108 tests (8 files) and the build pass.
 - **Git stashes:** two hold work that was taken out (see the line art section).
 - **Team clone:** it had an untracked `package-lock.json` at its root (seen 24 Nov). ship.sh only adds `apps/desktop`, so it never gets committed.
 
@@ -63,14 +59,14 @@ Everything about the GameTime desktop app, built 18 to 24 November 2026, so a ne
   - The venue in interactive 3D. F1 shows a gold racing line with a car lapping it. UFC lights the arena's own building in gold.
   - A sessions panel, and the start shown "three ways" (you, the venue, UTC).
   - F1: the circuit outline, its facts and race-day weather. UFC: the fight card.
-  - Then the history, the fighters and the photos (see "Latest work").
+  - Then the history, the fighters and the photos (see "Event background, photos and footer").
 - **Season:** a night globe with a gold point at each venue still to come.
 - **Alarms:** change the lead time, cancel with undo, restore and remove.
 - **Settings**
   - Account and phone, the night dial, time zone, 12 or 24-hour clock, temperature, sports and sessions, and the default lead time.
   - "Chime on this computer". While a GameTime tab is open, it plays a soft two-note chime and shows a notification at each ring time. It never rings twice, even with several tabs open.
   - Theme: Automatic (follows the computer), By start time, Midnight or Porcelain. "By start time" switches to Midnight when the next session starts in your night hours, and to Porcelain otherwise.
-  - Map orbit.
+  - Map intensity (Full, Low or Extra low) and map orbit.
 - **Search and shortcuts**
   - Ctrl K or `/` searches.
   - G then U, S or A changes page.
@@ -78,7 +74,8 @@ Everything about the GameTime desktop app, built 18 to 24 November 2026, so a ne
   - `?` lists the shortcuts.
 - **Screensaver:** on Up next, after 7 seconds without moving at the top of the page, everything fades except the event name, the clock and the logo.
   - It works by putting `data-idle-hide` on wrappers, never on elements a GSAP intro animates.
-- **Footer:** on every page (see "Latest work").
+- **Loader:** over every page as the app starts, and inside the skeletons (see "Latest work").
+- **Footer:** on every page (see "Event background, photos and footer").
 - **Hosting fixes:** PWA icons, `public/_redirects` and `vercel.json` rewrites, so every page link works on a static host.
 
 ## The line art (Delft style)
@@ -112,7 +109,23 @@ Everything about the GameTime desktop app, built 18 to 24 November 2026, so a ne
   - `stash@{0}`: lit windows on Midnight's map buildings.
   - `stash@{1}`: landmark line art for 75 cities.
 
-## Latest work: event background, photos and footer (shipped 25 Nov in `c4981e5`)
+## Latest work: the loader (23 Dec)
+
+The user asked for the phone app's new loader here too.
+
+- **What it is:** a basketball, a soccer ball, the octagon and an F1 tire turn into each other, then into the logo. One covers the page as the app starts. Small grey ones stand in the skeletons where a photo or a map is on its way. A click or any key skips the big one.
+- **How it starts so early:**
+  - `vite.config.ts` writes `launch-intro.ts` into `index.html`, so it doesn't wait for the app's code. The first picture is on screen in about 0.1 s; it used to take 0.9 s.
+  - The app's stylesheet is linked after it. In the head it would hold everything back until it arrived.
+  - The page draws the first frame itself. Chrome doesn't count a worker's drawing as content, and holds a new page back for half a second without any.
+- **Why it never stutters:** it draws from a worker. Starting the app and its map keeps the page busy for up to 0.8 s at a time.
+- **How long it stays:** at least one round (3.35 s). It then ends at the first tire after the schedule and the first map have loaded (or failed), and at the latest 7.65 s after the app is on the page.
+- **What waits for it:** the hero's headline and flight, the Event and Season openings, and the screensaver's 7 seconds.
+- **Files:** `src/components/brand/` (`mark-motion.ts` is the phone's file), `src/app/launch.ts`, and the loader's styles in `index.html`.
+- **Checked:** both themes, phone width, reduced motion, a slow connection, no schedule, the error page and a hidden tab.
+- **Not changed:** the small logo in the top bar, the browser tab's icon and the installed app's icon are still the old clock. The phone app has the new one. Ask the user before swapping them.
+
+## Event background, photos and footer (shipped 25 Nov in `c4981e5`)
 
 This is for the desktop app only. Each event page has more sections after the circuit or fight card.
 
@@ -259,7 +272,7 @@ It's on every page (`src/components/shell/Footer.tsx`, rendered in `Shell.tsx`).
 
 ## What's next
 
-1. **Ship the tidy-up** if it's still uncommitted, when the user asks.
+1. **Match the phone's new icon** in the top bar, the browser tab and the installed app, if the user wants.
 2. **Pick the next feature.** These were offered on 24 Nov, and the user hasn't chosen yet:
    - **A pop-out countdown (the top pick):** a small always-on-top window with the next session's countdown, using the Document Picture-in-Picture API. It works in Chrome and Edge, including the installed app.
    - **Results with a spoiler shield:** results after a session, hidden until you choose to see them.

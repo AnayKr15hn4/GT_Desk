@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 
+import { SportLoader } from '@/components/brand/SportLoader';
 import { Dialog } from '@/components/ui/Dialog';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { EmptyState, ExternalLink, LoadError, SectionTitle, Tag } from '@/components/ui/misc';
@@ -102,11 +103,14 @@ function describe(event: SportEvent, photos: GalleryPhoto[] | undefined): string
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
+/** A panel for each photo on its way, with the loader in it a sport ahead of the one before. */
 function LoadingPanels() {
   return (
     <ul aria-hidden className="flex size-full flex-col gap-[3px] md:flex-row">
       {Array.from({ length: LOADING }, (_, i) => (
-        <li key={i} className="skeleton min-h-0 min-w-0 flex-1" />
+        <li key={i} className="skeleton grid min-h-0 min-w-0 flex-1 place-items-center">
+          <SportLoader size={88} ahead={i} />
+        </li>
       ))}
     </ul>
   );

@@ -7,6 +7,8 @@ import clsx from 'clsx';
 import type { GeoJSONSource, Map as MapLibreMap, PaddingOptions } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useLaunched, useLoaderWait } from '@/app/launch';
+import { SportLoader } from '@/components/brand/SportLoader';
 import type { Footprint } from '@/data/external';
 import { prefersReducedMotion } from '@/hooks/use-reduced-motion';
 import { bboxRing, bounds as boundsOf, circleRing, distanceKm, grow, type LngLat } from '@/lib/geo';
@@ -131,8 +133,12 @@ export function VenueMap({
   const still = intensity === 'still';
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const [drawn, setDrawn] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  // The first screen's map is what takes longest to start, so the loader goes round until it has.
+  useLoaderWait(!ready && !failed);
+  const launched = useLaunched();
   const arrivedRef = useRef(false);
   const introDoneRef = useRef(false);
   const lastUserMoveRef = useRef(0);
@@ -224,6 +230,7 @@ export function VenueMap({
             onFailure?.();
           }
         });
+        map.once('render', () => !cancelled && setDrawn(true));
         map.once('load', () => !cancelled && setReady(true));
       } catch {
         if (!cancelled) {
@@ -303,17 +310,19 @@ export function VenueMap({
       return;
     }
     if (intro && !introDoneRef.current) {
-      introDoneRef.current = true;
-      // Start out in space, a little west of the venue, and come down to it.
+      // Start out in space, a little west of the venue, and come down to it once the loader is off the page.
       map.jumpTo({ center: [target.center[0] - 58, Math.max(-25, Math.min(35, target.center[1] * 0.5))], zoom: 1.5, pitch: 0, bearing: 0, padding: pad });
+      if (!launched) return;
+      introDoneRef.current = true;
       map.flyTo({ ...target, pitch, bearing, padding: pad, duration: 7200, curve: 1.5, speed: 0.6, essential: false });
     } else {
+      if (!launched) return;
       map.flyTo({ ...target, pitch, bearing, padding: pad, duration: 2600, curve: 1.3, essential: false });
     }
     map.once('moveend', arrive);
     // padding is an object; compare by value.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, focus?.center[0], focus?.center[1], focus?.fit, focus?.zoom, JSON.stringify(padding), pitch, intro]);
+  }, [ready, launched, focus?.center[0], focus?.center[1], focus?.fit, focus?.zoom, JSON.stringify(padding), pitch, intro]);
 
   // Orbit and lap on one frame loop, which only runs while there's something to move.
   useEffect(() => {
@@ -364,6 +373,15 @@ export function VenueMap({
     <div className={clsx('overflow-hidden', className ?? 'relative')}>
       {/* Inline position: MapLibre's own CSS sets .maplibregl-map { position: relative }, which would beat a class. */}
       <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} role="img" aria-label={label} />
+      {/* While the map library is still on its way (a slow connection), the loader stands where the venue will be. */}
+      {launched && !drawn && !failed ? (
+        <div
+          className="appear-late pointer-events-none absolute grid place-items-center"
+          style={{ top: padding?.top ?? 0, right: padding?.right ?? 0, bottom: padding?.bottom ?? 0, left: padding?.left ?? 0 }}
+        >
+          <SportLoader size={120} />
+        </div>
+      ) : null}
       {failed ? (
         <div className="dial absolute inset-0 grid place-items-center rounded-none">
           <p className="text-ink-3 text-sm">The 3D map needs WebGL, which this browser has turned off.</p>

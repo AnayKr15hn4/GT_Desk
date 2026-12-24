@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { useLaunched } from '@/app/launch';
 import { DelftDivider } from '@/components/delft/Delft';
 import { ComingUp } from '@/components/schedule/ComingUp';
 import { FollowPanel } from '@/components/schedule/FollowPanel';
@@ -17,7 +18,8 @@ import { sportMeta } from '@/lib/sessions';
 
 export function UpNextPage() {
   usePageTitle(null);
-  useScreensaver(true);
+  // The still seconds count from when the page is on show, not from under the loader.
+  useScreensaver(useLaunched());
   const { items, events, isLoading, isError, failedSports, refetch, next } = useSchedule();
   const now = useNow(60_000);
   // Gold points on the globe: every venue still to come this season.

@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { useLaunched } from '@/app/launch';
 import { useResolvedTheme } from '@/app/theme';
 import { VenueMap, type VenueFocus } from '@/components/map/VenueMap';
 import { Icon } from '@/components/ui/Icon';
@@ -33,6 +34,7 @@ export function SeasonPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [hovered, setHovered] = useState<SportEvent | null>(null);
   const scope = useRef<HTMLElement>(null);
+  const launched = useLaunched();
 
   const list = useMemo(
     () =>
@@ -87,6 +89,7 @@ export function SeasonPage() {
 
   useGSAP(
     () => {
+      if (!launched) return;
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap
@@ -96,7 +99,7 @@ export function SeasonPage() {
       });
       return () => mm.revert();
     },
-    { scope },
+    { scope, dependencies: [launched] },
   );
 
   // Wide windows float the list over the globe; narrow ones put it under the globe.

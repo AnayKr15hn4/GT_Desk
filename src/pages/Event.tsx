@@ -5,7 +5,9 @@ import { SplitText } from 'gsap/SplitText';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
+import { useLaunched } from '@/app/launch';
 import { useResolvedTheme } from '@/app/theme';
+import { SportLoader } from '@/components/brand/SportLoader';
 import { DelftDivider } from '@/components/delft/Delft';
 import { CircuitOutline } from '@/components/event/CircuitOutline';
 import { FightCard } from '@/components/event/FightCard';
@@ -48,23 +50,28 @@ gsap.registerPlugin(SplitText);
 export function EventPage() {
   const { id } = useParams();
   const { event, isLoading } = useEvent(id);
-  if (!event) {
-    return (
-      <div className="mx-auto max-w-[1680px] px-8 pt-36 pb-24">
-        {isLoading ? (
-          <div className="flex flex-col gap-5">
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-24 w-[640px]" />
-          </div>
-        ) : (
-          <EmptyState icon="calendar" title="That event isn't on the schedule" action={<Link to="/" className="text-[14.5px] font-[600] text-gold">Back to Up next</Link>}>
-            It may have finished, or the link is from an older season.
-          </EmptyState>
-        )}
+  if (event) return <EventView key={event.id} event={event} />;
+  if (isLoading) return <EventSkeleton />;
+  return (
+    <div className="mx-auto max-w-[1680px] px-8 pt-36 pb-24">
+      <EmptyState icon="calendar" title="That event isn't on the schedule" action={<Link to="/" className="text-[14.5px] font-[600] text-gold">Back to Up next</Link>}>
+        It may have finished, or the link is from an older season.
+      </EmptyState>
+    </div>
+  );
+}
+
+/** Before the event has arrived: bars for its words, and the loader where its venue will be. */
+function EventSkeleton() {
+  return (
+    <section className="relative h-[100svh] min-h-[620px]" aria-label="Loading the event" aria-busy>
+      <div className="mx-auto flex max-w-[1680px] flex-col gap-5 px-5 pt-36 md:px-8">
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-24 w-full max-w-[640px]" />
       </div>
-    );
-  }
-  return <EventView key={event.id} event={event} />;
+      <SportLoader size={120} className="absolute inset-x-0 top-[36%] bottom-0 m-auto lg:right-[560px]" />
+    </section>
+  );
 }
 
 function EventView({ event }: { event: SportEvent }) {
@@ -77,6 +84,7 @@ function EventView({ event }: { event: SportEvent }) {
   const [nonce, setNonce] = useState(0);
   const view = useVenueView(event);
   const scope = useRef<HTMLElement>(null);
+  const launched = useLaunched();
   const [frameRef, frame] = useElementSize<HTMLDivElement>();
   // Wide windows float the sessions panel over the map; narrow ones put it under the map.
   const wide = frame.width === 0 || frame.width >= 1024;
@@ -104,6 +112,7 @@ function EventView({ event }: { event: SportEvent }) {
 
   useGSAP(
     () => {
+      if (!launched) return;
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         const el = scope.current?.querySelector<HTMLElement>('[data-event-title]');
@@ -119,7 +128,7 @@ function EventView({ event }: { event: SportEvent }) {
       });
       return () => mm.revert();
     },
-    { scope },
+    { scope, dependencies: [launched] },
   );
 
   return (

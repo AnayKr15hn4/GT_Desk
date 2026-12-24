@@ -18,8 +18,99 @@
         document.documentElement.dataset.theme = mode === 'porcelain' || mode === 'midnight' ? mode : mode === 'system' ? system : 'midnight';
       } catch {}
     </script>
+    <style>
+      /*
+       * The loader (src/components/brand/launch-intro.ts), styled here so it's right from the first
+       * paint. The colours are the canvas, ink and gold from src/styles/index.css.
+       */
+      #launch {
+        --canvas: #0b1220;
+        --ink: #eef1f6;
+        --gold: #d4b67a;
+        --mark: clamp(190px, 38vh, 300px);
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        background: var(--canvas);
+        color: var(--ink);
+        transition: opacity 0s cubic-bezier(0.23, 1, 0.32, 1);
+        cursor: default;
+        user-select: none;
+      }
+      #launch[data-theme='porcelain'] {
+        --canvas: #f3f4f6;
+        --ink: #0f1726;
+        --gold: #7f6127;
+      }
+      #launch[data-leaving] {
+        opacity: 0;
+        pointer-events: none;
+      }
+      /*
+       * The page underneath can't scroll until it's gone, so a key that skips it doesn't scroll as
+       * well. The scroll bar's place is kept, so nothing shifts when it comes.
+       */
+      html:has(#launch) {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+        background: #0b1220;
+      }
+      html[data-theme='porcelain']:has(#launch) {
+        background: #f3f4f6;
+      }
+      #launch canvas {
+        grid-area: 1 / 1;
+        width: var(--mark);
+        height: var(--mark);
+      }
+      #launch p {
+        position: absolute;
+        top: calc(50% + var(--mark) * 0.46);
+        margin: 0;
+        font-family: 'Archivo Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+      }
+      #launch .name {
+        font-size: calc(var(--mark) * 0.19);
+        font-weight: 300;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+        opacity: 0;
+        transform: translateY(10px);
+        transition:
+          opacity 480ms,
+          transform 480ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      #launch[data-named] .name {
+        opacity: 1;
+        transform: none;
+      }
+      /* If the app still isn't there after a long while, say what to do. */
+      #launch .slow {
+        padding: 0 24px;
+        font-size: 15px;
+        text-align: center;
+        visibility: hidden;
+        animation: launch-slow 0s 20s forwards;
+      }
+      #launch[data-named] .slow {
+        display: none;
+      }
+      @keyframes launch-slow {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
   </head>
   <body>
+    <!-- The loader, until the app is ready. -->
+    <div id="launch" data-lenis-prevent>
+      <canvas aria-hidden="true"></canvas>
+      <p class="name" aria-hidden="true">GameTime</p>
+      <p class="slow">GameTime is taking a while to load. Check your connection, then refresh the page.</p>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

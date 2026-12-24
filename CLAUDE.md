@@ -24,6 +24,8 @@ Run typecheck, lint, test and build before calling anything done.
 - **The built-in browser pane:** it's small and usually hidden. While hidden it pauses requestAnimationFrame and ResizeObserver, so the 3D maps and lazy-loaded photos never appear there.
   - Use it for phone-width emulation and JavaScript layout checks.
   - Its notifications are denied, so the desktop chime only shows its in-page toast there.
+- **The loader:** it covers the page for about 3.5 seconds after every load. Wait until `#launch` is gone, or press a key, before a screenshot. In a hidden pane it only leaves by its own timer, after about 8 seconds.
+  - To keep it on screen, give chrome-devtools' `navigate_page` this `initScript`: `Object.defineProperty(window, 'launchIntro', { get() { return this.held; }, set(v) { v.here = v.ready = () => {}; this.held = v; } })`
 - **Frame rates:** measure them with the chrome-devtools MCP against `vite preview` (port 5181). Call `select_page` with `bringToFront` first, because a covered Chrome window drops to about 1 fps. The screen is 120 Hz.
 
 ## Shipping
@@ -61,6 +63,10 @@ Run typecheck, lint, test and build before calling anything done.
   - To fake server data, patch `supabase().rest.fetch`, because supabase-js keeps its own fetch.
   - Reload afterwards.
 - **Anime.js:** don't put `vector-effect: non-scaling-stroke` on paths it animates, because it then calls `getCTM()` every frame. Set `pathLength="1000"` and a hidden dash in the markup instead.
+- **Loader:**
+  - `src/components/brand/launch-intro.ts` isn't part of the app: `vite.config.ts` writes it into `index.html` as a script of its own. Import only its types.
+  - The app's side is `src/app/launch.ts`. `useLoaderWait(waiting)` keeps the loader up, and `useLaunched()` turns true as it leaves. Anything that plays when a page opens has to wait for `useLaunched()`, or it plays unseen underneath.
+  - `mark-motion.ts` and its test are the phone app's files. Change them there, then copy them here (the test here also imports from vitest).
 - **Screensaver:** `data-idle-hide` goes on wrappers, never on elements a GSAP intro animates.
 - **Footer wordmark:** its size is the window width over `WORDMARK_WIDTH` (5.11, measured). Measure again if its font, weight, width or spacing changes.
 - **Wikipedia and Wikidata:** they rate-limit Python's user agent (429). Try their APIs with `fetch` in the browser instead. HANDOFF.md explains how the photo search works.

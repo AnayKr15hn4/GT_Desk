@@ -11,6 +11,7 @@ import { openSetAlarm } from '@/stores/ui';
 
 import { useDesktopChime } from './chime';
 import { Dialogs } from './Dialogs';
+import { useLoaderWait } from './launch';
 import { useShortcuts } from './shortcuts';
 import { SmoothScroll } from './SmoothScroll';
 import { useApplyTheme } from './theme';
@@ -19,7 +20,9 @@ export function Shell() {
   useApplyTheme();
   const { pathname } = useLocation();
   const reduced = useReducedMotion();
-  const { next } = useSchedule();
+  const { next, isLoading } = useSchedule();
+  // The loader goes round until there's a schedule to show (or it's clear there won't be one).
+  useLoaderWait(isLoading);
   const setNext = useCallback(() => {
     if (next) openSetAlarm(next.event.id, [next.session.id]);
   }, [next]);

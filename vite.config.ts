@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import type { Plugin } from 'vite';
+import { build, type Plugin, type Rolldown } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -29,9 +29,33 @@ function preloadFirstScreen(): Plugin {
   };
 }
 
+/**
+ * Writes the loader (src/components/brand/launch-intro.ts) into index.html as a script of its own,
+ * so it's on screen and moving before any of the app has arrived. The same in dev as in a build.
+ */
+function inlineLaunchIntro(): Plugin {
+  return {
+    name: 'gametime-inline-launch-intro',
+    async transformIndexHtml(html) {
+      const input = fileURLToPath(new URL('./src/components/brand/launch-intro.ts', import.meta.url));
+      const result = await build({
+        configFile: false,
+        logLevel: 'warn',
+        build: { write: false, rolldownOptions: { input, output: { format: 'iife' } } },
+      });
+      const [script] = (result as Rolldown.RolldownOutput).output;
+      // A build links the app's stylesheet in the head, and nothing shows until one of those has
+      // arrived. After the loader, it holds up only the app, which can't start without it anyway.
+      const sheet = /<link rel="stylesheet"[^>]*>/g;
+      const sheets = html.match(sheet) ?? [];
+      return html.replace(sheet, '').replace('</body>', () => `<script>${script.code}</script>\n${sheets.join('\n')}\n</body>`);
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), preloadFirstScreen()],
+  plugins: [react(), tailwindcss(), inlineLaunchIntro(), preloadFirstScreen()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

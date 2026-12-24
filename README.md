@@ -22,7 +22,7 @@ Checks, before calling anything done:
 ```bash
 npm run typecheck  # TypeScript 7 (tsc -b)
 npm run lint       # oxlint
-npm test           # vitest: time and night, week grid, alarms and chimes, arenas, history and photos
+npm test           # vitest: time and night, week grid, alarms and chimes, arenas, history and photos, the loader
 npm run build      # production build into dist/
 npm run preview    # serve the build
 ```
@@ -39,6 +39,10 @@ web app manifest in `public/`.
 | **Season** | A turning night globe with a gold point at every venue still to come. Point at an event in the list to fly there. |
 | **Alarms** | The next wake-up on the dial, every alarm with its ring time, lead time you can change in place, cancel with undo, restore, remove. |
 | **Settings** | Account and phone number, **Your night** on a 24-hour dial you drag, time zone, 12/24-hour clock, temperature, sports and sessions, default lead time, **Chime on this computer**, theme (Automatic, By start time, Midnight or Porcelain), **Map intensity** (Full; Low, at normal sharpness with no orbit or globe spin; Extra low, where the maps never move on their own and the line drawings are off), map orbit. |
+
+It opens on a **loader**, the same one as the phone app's: a basketball, a soccer ball, the octagon and
+an F1 tire turn into each other until the first screen is ready, then into the logo. A click or any
+key skips it. Inside the pages, a small grey one stands where a photo or a map is still on its way.
 
 Keyboard: **⌘K / Ctrl K** or **/** searches events and sessions (Enter on a session opens its
 wake-up), **G then U / S / A** goes to Up next, Season, Alarms, **,** opens Settings, **N** sets a
@@ -112,9 +116,10 @@ editor, and MapLibre already gives a real 3D model of every venue.
 
 ```
 src/
-  app/          App, router, shell, theme, smooth scroll, keyboard shortcuts, the chime
+  app/          App, router, shell, theme, smooth scroll, keyboard shortcuts, the chime, when the loader leaves
   pages/        Up next, Event, Season, Alarms, Settings, not found, error
   components/
+    brand/      the loader: over the page as it starts, and inside the skeletons
     shell/      the top bar and the footer
     map/        VenueMap (MapLibre), its style, how to frame each venue
     schedule/   Hero, week chronograph, Coming up, follow panel, alarm button
